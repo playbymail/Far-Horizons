@@ -5299,7 +5299,8 @@ void do_TRANSFER_command(void) {
     both_args_present = FALSE;
     while (1) {
         c = *temp_ptr++;
-        if (c == ';' || c == '\n') { /* End of order. */ break; }
+        /* get_name consumes the newline, so a name that ends the line leaves us on the NUL after it. */
+        if (c == ';' || c == '\n' || c == '\0') { /* End of order. */ break; }
         if (isalpha(c)) {
             both_args_present = TRUE;
             break;
