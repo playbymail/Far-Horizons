@@ -1052,6 +1052,8 @@ int get_value(void) {
 
 /* Skip white space and comments. */
 void skip_junk(void) {
+    size_t len;
+
     again:
 
     /* Read next line. */
@@ -1082,6 +1084,17 @@ void skip_junk(void) {
             }
             goto again;
         }
+    }
+
+    /* End the logged copy with a newline, so a quoted order is followed by a line break even
+     * when the file's last line has none or readln cut the line at 255 bytes. */
+    len = strlen(input_line);
+    if (len == 0 || input_line[len - 1] != '\n') {
+        if (len == sizeof(input_line) - 1) {
+            len--;
+        }
+        input_line[len] = '\n';
+        input_line[len + 1] = '\0';
     }
 
     strcpy(original_line, input_line);        /* Make a copy. */
