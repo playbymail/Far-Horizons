@@ -48,7 +48,7 @@ int versionCommand(int argc, char *argv[]) {
         }
     }
 
-    printf("7.5.14\n");
+    printf("7.5.15\n");
 
     return 0;
 }
