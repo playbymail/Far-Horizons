@@ -1,20 +1,19 @@
 #!/bin/bash
 ###########################################################################
 # initialize and verify the environment
-source .env || exit 2
-if [ -z "${FH_EXE}" ]; then
-  echo "error: FH_EXE is not set and exported"
-  echo "       please update the .env file in your test folder and retry"
-  exit 2
-elif [ -z "${FH_SEED}" ]; then
-  echo "error: FH_SEED is not set and exported"
-  echo "       please update the .env file in your test folder and retry"
-  exit 2
-elif [ ! -x "${FH_EXE}" ]; then
+# an optional .env file in this folder may override the defaults below
+if [ -f .env ]; then
+  source .env || exit 2
+fi
+# the expected outputs in inputs/*.tgz were generated with seed 90123
+export FH_SEED="${FH_SEED:-90123}"
+export FH_EXE="${FH_EXE:-$(cd .. && pwd)/build/fh}"
+if [ ! -x "${FH_EXE}" ]; then
   echo "error: can't find '${FH_EXE}'"
   echo "       please update the .env file in your test folder and retry"
   exit 2
 fi
+mkdir -p logs || exit 2
 if [ -d "swamp" ]; then
   echo " info: clearing swamp from prior runs"
   rm -rf swamp
