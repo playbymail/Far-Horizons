@@ -51,3 +51,6 @@ venv
 .settings/
 .vs/
 cmake-build-debug/
+
+# Amp orb portal registrations
+.amp/portals/*

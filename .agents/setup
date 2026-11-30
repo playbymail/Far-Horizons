@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: installs the C build toolchain and builds fh into build/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+step() { echo "==> $1"; SECONDS=0; }
+done_step() { echo "    done in ${SECONDS}s"; }
+
+# gcc and make ship with the orb image; CMake, Ninja (recommended in README.md),
+# and python3-dateutil (tools/requirements.txt) do not.
+step "System packages"
+packages=(cmake ninja-build python3-dateutil)
+missing=()
+for p in "${packages[@]}"; do
+  dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" || missing+=("$p")
+done
+if ((${#missing[@]})); then
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+fi
+done_step
+
+# Configure and build into build/ (the directory README.md uses), so later builds are incremental.
+step "Build fh"
+if [ -f build/CMakeCache.txt ] && ! grep -q '^CMAKE_GENERATOR:INTERNAL=Ninja$' build/CMakeCache.txt; then
+  find build -mindepth 1 ! -name .gitignore -exec rm -rf {} +
+fi
+cmake -S . -B build -G Ninja -Wno-dev >/dev/null
+cmake --build build
+done_step
