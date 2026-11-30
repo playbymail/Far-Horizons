@@ -64,7 +64,7 @@ void fix_separator(void) {
     while (1) {
         skip_whitespace();
         temp2_ptr = input_line_pointer - 1;
-        if (*input_line_pointer == '\n') {
+        if (*input_line_pointer == '\n' || *input_line_pointer == '\0') {
             break;
         }
         if (*input_line_pointer == ';') {
@@ -98,7 +98,7 @@ void fix_separator(void) {
     num_commas = 0;
     while (1) {
         c = *temp_ptr++;
-        if (c == '\n') {
+        if (c == '\n' || c == '\0') {
             break;
         }
         if (c == ';') {
@@ -384,6 +384,7 @@ int get_command(void) {
     /* Skip everything after third character of command word. */
     while (1) {
         switch (c) {
+            case '\0':
             case '\t':
             case '\n':
             case ' ':
@@ -726,7 +727,8 @@ int get_name(void) {
     skip_whitespace();
     while (TRUE) {
         char c = *input_line_pointer;
-        if (c == ';') {
+        /* A line with no newline (the last line of a file) ends on the NUL. Never step over it. */
+        if (c == ';' || c == '\0') {
             break;
         }
         ++input_line_pointer;
