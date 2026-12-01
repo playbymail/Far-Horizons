@@ -1,0 +1,77 @@
+#!/bin/bash
+###########################################################################
+# regression test for issue #15: the jump phase must save ships that
+# withdrew from combat, including for a species whose orders file has no
+# START JUMPS section.
+
+###########################################################################
+# create the cluster
+${FH_EXE} create galaxy --less-crowded --species=18 || exit 2
+${FH_EXE} create home-system-templates || exit 2
+${FH_EXE} create species --config=species.cfg.json || exit 2
+
+###########################################################################
+# run turn 1, in which species 1, 2, and 3 each build one ship
+for sp in 01 02 03; do
+  cp inputs/sp${sp}.ord.t1 sp${sp}.ord || exit 2
+done
+${FH_EXE} turn || exit 2
+${FH_EXE} locations || exit 2
+${FH_EXE} combat || exit 2
+${FH_EXE} pre-departure || exit 2
+${FH_EXE} jump || exit 2
+${FH_EXE} production || exit 2
+${FH_EXE} post-arrival || exit 2
+${FH_EXE} locations || exit 2
+${FH_EXE} combat --strike || exit 2
+${FH_EXE} finish || exit 2
+${FH_EXE} report || exit 2
+rm -f sp??.ord sp??.log || exit 2
+
+###########################################################################
+# mark the only ship of species 1, 2, and 3 as having withdrawn from
+# combat, heading one parsec in +x
+${FH_EXE} export json || exit 2
+for sp in 001 002 003; do
+  python3 - "species.${sp}.json" <<'PY' || exit 2
+import json, sys
+f = sys.argv[1]
+d = json.load(open(f))
+s = d['ships'][0]
+s['status'] = 4  # JUMPED_IN_COMBAT
+s['dest'] = {'x': s['location']['x'] + 1, 'y': s['location']['y'], 'z': s['location']['z']}
+json.dump(d, open(f, 'w'), indent=2)
+PY
+done
+${FH_EXE} import json || exit 2
+
+###########################################################################
+# species 1 has orders but no START JUMPS section,
+# species 2 has no orders file,
+# species 3 has an empty START JUMPS section
+printf 'START COMBAT\nEND\nSTART PRODUCTION\nEND\n' > sp01.ord || exit 2
+printf 'START JUMPS\nEND\n' > sp03.ord || exit 2
+${FH_EXE} jump || exit 2
+${FH_EXE} export json || exit 2
+
+###########################################################################
+# every withdrawn ship must have left its home orbit for deep space
+foundErrors=NO
+for sp in 001 002 003; do
+  python3 - "species.${sp}.json" <<'PY' || foundErrors=YES
+import json, sys
+f = sys.argv[1]
+s = json.load(open(f))['ships'][0]
+want = (s['dest']['x'], s['dest']['y'], s['dest']['z'], 0, 3)  # IN_DEEP_SPACE
+got = (s['location']['x'], s['location']['y'], s['location']['z'], s['location']['orbit'], s['status'])
+if got != want:
+    print(f"error: {f}: ship {s['name']}: want x,y,z,orbit,status {want}, got {got}")
+    sys.exit(1)
+PY
+done
+if [ "${foundErrors}" != NO ]; then
+  echo "error: withdrawn ships were not saved after the jump"
+  exit 2
+fi
+
+exit 0

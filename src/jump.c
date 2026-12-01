@@ -326,6 +326,7 @@ int jumpCommand(int argc, char *argv[]) {
         for (ship_index = 0; ship_index < species->num_ships; ship_index++) {
             if (ship->status == FORCED_JUMP || ship->status == JUMPED_IN_COMBAT) {
                 do_JUMP_command(TRUE, FALSE);
+                data_modified[species_number - 1] = TRUE;
             }
             ship++;
         }
@@ -387,9 +388,9 @@ int jumpCommand(int argc, char *argv[]) {
             ship++;
         }
 
-        data_modified[species_number - 1] = log_file_open;
-
         if (log_file_open) {
+            /* Keep the flag set by the main loop if this loop jumped no ships. */
+            data_modified[species_number - 1] = TRUE;
             fclose(log_file);
             log_file_open = FALSE;
         }
